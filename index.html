@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KathaLok Memory Match — Hindi Story Memory Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #7a2e1d 0%, #4a1608 45%, #2a0d05 100%);
+    color: #fff8e7;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  /* decorative top border */
+  .trim {
+    width: 100%;
+    height: 8px;
+    background: repeating-linear-gradient(90deg, #f6b73c 0 26px, #e4572e 26px 52px, #f6b73c 52px 78px, #c0392b 78px 104px);
+  }
+  header { text-align: center; padding: 14px 12px 4px; }
+  header .brand {
+    font-size: clamp(26px, 6vw, 40px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ffd97a;
+    text-shadow: 0 2px 0 #7a2e1d, 0 4px 14px rgba(0,0,0,.5);
+  }
+  header .brand span { color: #fff3d6; }
+  header .tagline {
+    font-size: clamp(12px, 3vw, 15px);
+    color: #ffe9b0;
+    opacity: .9;
+    margin-top: 2px;
+    font-style: italic;
+  }
+  .sub {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: #f3c969;
+    margin-top: 6px;
+    letter-spacing: .5px;
+  }
+
+  /* top bar: stats + buttons */
+  .topbar {
+    width: min(96vw, 640px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 12px auto 4px;
+    padding: 0 4px;
+    flex-wrap: wrap;
+  }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat {
+    background: rgba(255, 243, 214, .12);
+    border: 1px solid rgba(246, 183, 60, .45);
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-size: 14px;
+    color: #ffe9b0;
+    min-width: 74px;
+    text-align: center;
+  }
+  .stat b { color: #fff; font-size: 15px; }
+  .icon-btn {
+    background: rgba(255, 243, 214, .12);
+    border: 1px solid rgba(246, 183, 60, .45);
+    color: #ffe9b0;
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(.94); }
+
+  .level-label {
+    width: min(96vw, 640px);
+    text-align: center;
+    font-size: 15px;
+    color: #ffd97a;
+    margin: 6px 0 10px;
+    letter-spacing: .5px;
+  }
+  .level-label .stars { color: #f6b73c; letter-spacing: 2px; }
+
+  /* board */
+  #board {
+    width: min(96vw, 640px);
+    display: grid;
+    gap: 10px;
+    padding: 4px 6px 18px;
+  }
+  .card {
+    perspective: 600px;
+    aspect-ratio: 3 / 4;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .45s cubic-bezier(.34, 1.3, .5, 1);
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,.45);
+  }
+  .card-back {
+    background: linear-gradient(145deg, #f6b73c, #e4572e 60%, #c0392b);
+    border: 2px solid #ffd97a;
+    font-size: clamp(26px, 8vw, 40px);
+  }
+  .card-back small {
+    font-size: clamp(9px, 2.4vw, 11px);
+    color: #fff3d6;
+    letter-spacing: 2px;
+    margin-top: 4px;
+    font-weight: 700;
+  }
+  .card-front {
+    background: linear-gradient(180deg, #fffdf4, #ffefc4);
+    border: 2px solid #f6b73c;
+    transform: rotateY(180deg);
+    color: #5b1a1a;
+  }
+  .card-front .emoji { font-size: clamp(30px, 9vw, 48px); line-height: 1.1; }
+  .card-front .hi { font-size: clamp(14px, 4vw, 19px); font-weight: 700; margin-top: 4px; }
+  .card-front .en { font-size: clamp(9px, 2.4vw, 11px); color: #8a5a2b; letter-spacing: 1px; text-transform: uppercase; }
+  .card.matched { cursor: default; }
+  .card.matched .card-front {
+    border-color: #7bc47f;
+    box-shadow: 0 0 0 2px #7bc47f, 0 4px 14px rgba(123,196,127,.5);
+  }
+  .card.matched .card-inner { animation: pop .35s ease; }
+  @keyframes pop { 0% { transform: scale(1) rotateY(180deg); } 50% { transform: scale(1.08) rotateY(180deg); } 100% { transform: scale(1) rotateY(180deg); } }
+  .card.shake .card-inner { animation: shake .4s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotateY(180deg); }
+    20% { transform: translateX(-6px) rotateY(180deg); }
+    40% { transform: translateX(6px) rotateY(180deg); }
+    60% { transform: translateX(-4px) rotateY(180deg); }
+    80% { transform: translateX(4px) rotateY(180deg); }
+  }
+
+  /* screens */
+  .screen {
+    width: min(94vw, 560px);
+    margin: 10px auto 20px;
+    background: rgba(255, 248, 231, .97);
+    color: #4a1608;
+    border-radius: 20px;
+    border: 3px solid #f6b73c;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    padding: 22px 18px;
+    text-align: center;
+  }
+  .screen h2 { font-size: clamp(22px, 5.5vw, 30px); color: #7a2e1d; margin-bottom: 6px; }
+  .screen p { font-size: 15px; line-height: 1.55; color: #6b3a1e; }
+  .level-grid { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .level-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 2px solid #e8a93c;
+    background: linear-gradient(180deg, #fff8e1, #ffe9b0);
+    color: #5b1a1a;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .level-btn:active { transform: scale(.98); }
+  .level-btn .lv { font-size: 15px; }
+  .level-btn .lv small { display: block; font-size: 12px; color: #8a5a2b; font-weight: 400; }
+  .level-btn .best { color: #e8a93c; font-size: 18px; letter-spacing: 2px; white-space: nowrap; }
+  .level-btn.locked { opacity: .55; cursor: not-allowed; }
+  .btn {
+    display: inline-block;
+    margin: 8px 6px 0;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: none;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    background: linear-gradient(180deg, #f6b73c, #e4572e);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.ghost {
+    background: transparent;
+    color: #7a2e1d;
+    border: 2px solid #c98a2e;
+    box-shadow: none;
+  }
+  .hidden { display: none !important; }
+
+  /* win modal */
+  .modal-wrap {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 5, 2, .72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .modal {
+    width: min(92vw, 420px);
+    background: linear-gradient(180deg, #fffdf4, #ffefc4);
+    color: #4a1608;
+    border-radius: 22px;
+    border: 3px solid #f6b73c;
+    padding: 24px 18px;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0,0,0,.6);
+    animation: modalIn .35s cubic-bezier(.34, 1.4, .5, 1);
+  }
+  @keyframes modalIn { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal .trophy { font-size: 52px; }
+  .modal h2 { font-size: 26px; color: #7a2e1d; margin: 4px 0; }
+  .modal .big-stars { font-size: 34px; color: #e8a93c; letter-spacing: 4px; margin: 4px 0 8px; text-shadow: 0 2px 0 #b57e1f; }
+  .modal .score-line { font-size: 15px; color: #6b3a1e; line-height: 1.7; }
+  .modal .score-line b { color: #4a1608; }
+
+  .confetti { position: fixed; top: -12px; width: 10px; height: 14px; z-index: 60; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .7; } }
+
+  footer {
+    margin-top: auto;
+    padding: 10px 12px 16px;
+    font-size: 12px;
+    color: #e8c98a;
+    opacity: .85;
+    text-align: center;
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding-top: 6px; }
+    header .brand { font-size: 24px; }
+    .screen { margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="trim"></div>
+  <header>
+    <div class="brand">📖 कथा<span>लोक</span></div>
+    <div class="tagline">KathaLok Memory Match</div>
+    <div class="sub">Hindi Story Memory Game • हिंदी कहानी याददाश्त खेल</div>
+  </header>
+
+  <!-- LEVEL SELECT -->
+  <div id="levelScreen" class="screen">
+    <h2>Choose Your Level</h2>
+    <p>Flip the cards, find the matching pairs!<br>कार्ड पलटो और जोड़ी बनाओ!</p>
+    <div class="level-grid" id="levelGrid"></div>
+    <p style="margin-top:14px; font-size:13px;">How to play: tap a card to flip it, remember where each picture is, and match all pairs in as few moves as you can. Faster + fewer moves = more stars! ⭐</p>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+    <div class="topbar">
+      <div class="stats">
+        <div class="stat">⏱ <b id="timer">0:00</b></div>
+        <div class="stat">👣 Moves <b id="moves">0</b></div>
+        <div class="stat">⭐ <b id="stars">★★★</b></div>
+      </div>
+      <div>
+        <button class="icon-btn" id="soundBtn" title="Sound on/off">🔊</button>
+        <button class="icon-btn" id="levelsBtn" title="Levels">☰ Levels</button>
+      </div>
+    </div>
+    <div class="level-label" id="levelLabel"></div>
+    <div id="board"></div>
+  </div>
+
+  <!-- WIN MODAL -->
+  <div id="winModal" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="trophy">🏆</div>
+      <h2 id="winTitle">Level Complete!</h2>
+      <div class="big-stars" id="winStars">★★★</div>
+      <div class="score-line" id="winStats"></div>
+      <div>
+        <button class="btn" id="nextBtn">Next Level ➜</button>
+        <button class="btn" id="againBtn">Play Again ↻</button><br>
+        <button class="btn ghost" id="winLevelsBtn">All Levels</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>KathaLok • Made with ❤ for little storytellers • No ads, no login, just play!</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var CARDS = [
+    { e: '🥭', hi: 'आम',  en: 'Mango' },
+    { e: '🦚', hi: 'मोर',  en: 'Peacock' },
+    { e: '🪷', hi: 'कमल', en: 'Lotus' },
+    { e: '🪔', hi: 'दिया', en: 'Diya' },
+    { e: '🐘', hi: 'हाथी', en: 'Elephant' },
+    { e: '🌙', hi: 'चाँद', en: 'Moon' },
+    { e: '🌸', hi: 'फूल',  en: 'Flower' },
+    { e: '🐒', hi: 'बंदर', en: 'Monkey' },
+    { e: '🍌', hi: 'केला', en: 'Banana' },
+    { e: '🌞', hi: 'सूरज', en: 'Sun' },
+    { e: '🦜', hi: 'तोता', en: 'Parrot' },
+    { e: '🪈', hi: 'बाँसुरी', en: 'Flute' }
+  ];
+
+  var LEVELS = [
+    { n: 1, pairs: 6,  name: 'Level 1 — Chhota Khel',  desc: '6 pairs • Easy • आसान' },
+    { n: 2, pairs: 8,  name: 'Level 2 — Mazedaar',     desc: '8 pairs • Medium • मध्यम' },
+    { n: 3, pairs: 12, name: 'Level 3 — Kahani Master', desc: '12 pairs • Hard • कठिन' }
+  ];
+
+  var level = 1, pairs = 6, deck = [], flipped = [], matched = 0,
+      moves = 0, lock = false, timerId = null, seconds = 0, started = false,
+      soundOn = true, audioCtx = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var levelScreen = $('levelScreen'), gameScreen = $('gameScreen'),
+      board = $('board'), timerEl = $('timer'), movesEl = $('moves'),
+      starsEl = $('stars'), levelLabel = $('levelLabel'),
+      winModal = $('winModal');
+
+  /* ---------- storage (guarded; sandboxes may block it) ---------- */
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  };
+  function bestStars(lv) { var v = parseInt(store.get('kl_best_' + lv), 10); return isNaN(v) ? 0 : v; }
+  function unlocked(lv) { return lv === 1 || bestStars(lv - 1) > 0; }
+
+  /* ---------- sound (Web Audio only, no files) ---------- */
+  function tone(freq, dur, type, vol, delay) {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      var t = audioCtx.currentTime + (delay || 0);
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfx(name) {
+    if (name === 'flip') tone(520, 0.09, 'triangle', 0.10);
+    else if (name === 'match') { tone(660, 0.12, 'sine', 0.12); tone(880, 0.18, 'sine', 0.12, 0.09); }
+    else if (name === 'no') tone(180, 0.15, 'sawtooth', 0.05);
+    else if (name === 'win') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, 'sine', 0.13, i * 0.12); }); }
+  }
+
+  /* ---------- level select ---------- */
+  function renderLevels() {
+    var grid = $('levelGrid');
+    grid.innerHTML = '';
+    LEVELS.forEach(function (lv) {
+      var ok = unlocked(lv.n);
+      var b = document.createElement('button');
+      b.className = 'level-btn' + (ok ? '' : ' locked');
+      var stars = '';
+      for (var i = 0; i < 3; i++) stars += i < bestStars(lv.n) ? '★' : '☆';
+      b.innerHTML = '<span class="lv">' + lv.name + '<small>' + lv.desc + '</small></span>' +
+                    '<span class="best">' + (ok ? stars : '🔒') + '</span>';
+      b.addEventListener('click', function () { if (ok) startLevel(lv.n); });
+      grid.appendChild(b);
+    });
+  }
+  function showLevels() {
+    stopTimer();
+    gameScreen.classList.add('hidden');
+    winModal.classList.add('hidden');
+    levelScreen.classList.remove('hidden');
+    renderLevels();
+  }
+
+  /* ---------- game ---------- */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function columnsFor() {
+    var landscape = window.innerWidth > window.innerHeight;
+    if (pairs === 6) return landscape ? 4 : 3;
+    if (pairs === 8) return 4;
+    return landscape ? 6 : 4;
+  }
+  function layoutBoard() { board.style.gridTemplateColumns = 'repeat(' + columnsFor() + ', 1fr)'; }
+
+  function startLevel(n) {
+    level = n;
+    pairs = LEVELS[n - 1].pairs;
+    var chosen = CARDS.slice(0, pairs);
+    deck = shuffle(chosen.concat(chosen).map(function (c, i) {
+      return { key: c.hi, e: c.e, hi: c.hi, en: c.en, id: i };
+    }));
+    flipped = []; matched = 0; moves = 0; lock = false; seconds = 0; started = false;
+    stopTimer();
+    timerEl.textContent = '0:00';
+    movesEl.textContent = '0';
+    starsEl.textContent = '★★★';
+    levelLabel.innerHTML = 'Level ' + n + ' — ' + pairs + ' pairs &nbsp;•&nbsp; <span class="stars">★★★</span>';
+    board.innerHTML = '';
+    deck.forEach(function (c) {
+      var btn = document.createElement('button');
+      btn.className = 'card';
+      btn.setAttribute('aria-label', 'Memory card');
+      btn.dataset.key = c.key;
+      btn.innerHTML =
+        '<span class="card-inner">' +
+          '<span class="card-face card-back">✦<small>KATHALOK</small></span>' +
+          '<span class="card-face card-front"><span class="emoji">' + c.e + '</span>' +
+          '<span class="hi">' + c.hi + '</span><span class="en">' + c.en + '</span></span>' +
+        '</span>';
+      btn.addEventListener('click', function () { onCard(btn, c); });
+      board.appendChild(btn);
+    });
+    layoutBoard();
+    levelScreen.classList.add('hidden');
+    winModal.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+  }
+
+  function onCard(btn, c) {
+    if (lock || btn.classList.contains('flipped') || btn.classList.contains('matched')) return;
+    if (!started) { started = true; startTimer(); }
+    sfx('flip');
+    btn.classList.add('flipped');
+    flipped.push({ btn: btn, key: c.key });
+    if (flipped.length === 2) {
+      moves++;
+      movesEl.textContent = moves;
+      updateLiveStars();
+      var a = flipped[0], b = flipped[1];
+      if (a.key === b.key) {
+        sfx('match');
+        a.btn.classList.add('matched');
+        b.btn.classList.add('matched');
+        flipped = [];
+        matched++;
+        if (matched === pairs) setTimeout(win, 450);
+      } else {
+        lock = true;
+        setTimeout(function () {
+          sfx('no');
+          a.btn.classList.add('shake');
+          b.btn.classList.add('shake');
+          setTimeout(function () {
+            a.btn.classList.remove('flipped', 'shake');
+            b.btn.classList.remove('flipped', 'shake');
+            flipped = [];
+            lock = false;
+          }, 420);
+        }, 650);
+      }
+    }
+  }
+
+  function starsFor(m) {
+    if (m <= pairs + 2) return 3;
+    if (m <= pairs * 2) return 2;
+    return 1;
+  }
+  function updateLiveStars() {
+    var s = starsFor(moves);
+    starsEl.textContent = '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s);
+  }
+
+  function startTimer() {
+    stopTimer();
+    timerId = setInterval(function () {
+      seconds++;
+      timerEl.textContent = Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2);
+    }, 1000);
+  }
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+  function win() {
+    stopTimer();
+    sfx('win');
+    var s = starsFor(moves);
+    if (s > bestStars(level)) store.set('kl_best_' + level, s);
+    $('winTitle').textContent = 'Level ' + level + ' Complete! • बधाई हो!';
+    $('winStars').textContent = '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s);
+    $('winStats').innerHTML =
+      '⏱ Time: <b>' + timerEl.textContent + '</b> &nbsp;•&nbsp; 👣 Moves: <b>' + moves + '</b><br>' +
+      'Pairs matched: <b>' + pairs + ' / ' + pairs + '</b>';
+    $('nextBtn').classList.toggle('hidden', level >= 3);
+    winModal.classList.remove('hidden');
+    confetti();
+  }
+
+  function confetti() {
+    var colors = ['#f6b73c', '#e4572e', '#7bc47f', '#ffd97a', '#ff8fa3', '#7ec8e3'];
+    for (var i = 0; i < 46; i++) {
+      var p = document.createElement('span');
+      p.className = 'confetti';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+      p.style.animationDelay = (Math.random() * 0.5) + 's';
+      p.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+      document.body.appendChild(p);
+      setTimeout(function (el) { el.remove(); }, 4200, p);
+    }
+  }
+
+  /* ---------- wiring ---------- */
+  $('soundBtn').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) sfx('flip');
+  });
+  $('levelsBtn').addEventListener('click', showLevels);
+  $('winLevelsBtn').addEventListener('click', showLevels);
+  $('againBtn').addEventListener('click', function () { startLevel(level); });
+  $('nextBtn').addEventListener('click', function () { startLevel(level + 1); });
+  window.addEventListener('resize', function () { if (!gameScreen.classList.contains('hidden')) layoutBoard(); });
+
+  renderLevels();
+})();
+</script>
+</body>
+</html>
